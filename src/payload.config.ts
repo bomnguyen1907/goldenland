@@ -33,11 +33,18 @@ import { endpoints } from './endpoints'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
-const s3Bucket = process.env.S3_BUCKET || 'media'
+// Làm sạch giá trị env: loại bỏ BOM (U+FEFF), zero-width (U+200B–U+200D) và
+// khoảng trắng thừa. Giá trị dán trên Vercel đôi khi dính ký tự ẩn khiến
+// URL/bucket bị hỏng (vd bucket "media" thành "﻿media" gây HTTP 400).
+const cleanEnv = (value?: string) => (value || '').replace(/[﻿​‌‍]/g, '').trim()
+
+const s3Endpoint = cleanEnv(process.env.S3_ENDPOINT)
+const s3Bucket = cleanEnv(process.env.S3_BUCKET) || 'media'
+const s3Region = cleanEnv(process.env.S3_REGION) || 'ap-southeast-1'
 // Base URL công khai của Supabase Storage. Ưu tiên SUPABASE_URL, nếu thiếu thì
 // suy ra từ S3_ENDPOINT bằng cách bỏ hậu tố "/storage/v1/s3".
 const supabasePublicBase =
-  process.env.SUPABASE_URL || (process.env.S3_ENDPOINT || '').replace(/\/storage\/v1\/s3\/?$/, '')
+  cleanEnv(process.env.SUPABASE_URL) || s3Endpoint.replace(/\/storage\/v1\/s3\/?$/, '')
 
 export default buildConfig({
   admin: {
@@ -100,11 +107,11 @@ export default buildConfig({
       },
       bucket: s3Bucket,
       config: {
-        endpoint: process.env.S3_ENDPOINT || '',
-        region: process.env.S3_REGION || 'ap-southeast-1',
+        endpoint: s3Endpoint,
+        region: s3Region,
         credentials: {
-          accessKeyId: process.env.S3_ACCESS_KEY_ID || '',
-          secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
+          accessKeyId: cleanEnv(process.env.S3_ACCESS_KEY_ID),
+          secretAccessKey: cleanEnv(process.env.S3_SECRET_ACCESS_KEY),
         },
         forcePathStyle: true,
       },
