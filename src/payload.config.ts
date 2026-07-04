@@ -33,6 +33,12 @@ import { endpoints } from './endpoints'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
+const s3Bucket = process.env.S3_BUCKET || 'media'
+// Base URL công khai của Supabase Storage. Ưu tiên SUPABASE_URL, nếu thiếu thì
+// suy ra từ S3_ENDPOINT bằng cách bỏ hậu tố "/storage/v1/s3".
+const supabasePublicBase =
+  process.env.SUPABASE_URL || (process.env.S3_ENDPOINT || '').replace(/\/storage\/v1\/s3\/?$/, '')
+
 export default buildConfig({
   admin: {
     user: Users.slug,
@@ -84,9 +90,15 @@ export default buildConfig({
   plugins: [
     s3Storage({
       collections: {
-        media: true,
+        media: {
+          // Serve ảnh trực tiếp từ URL public của Supabase thay vì proxy qua
+          // /api/media/file (proxy stream S3 bị lỗi 500 trên Vercel serverless).
+          disablePayloadAccessControl: true,
+          generateFileURL: ({ filename, prefix }) =>
+            `${supabasePublicBase}/storage/v1/object/public/${s3Bucket}/${prefix ? `${prefix}/` : ''}${filename}`,
+        },
       },
-      bucket: process.env.S3_BUCKET || '',
+      bucket: s3Bucket,
       config: {
         endpoint: process.env.S3_ENDPOINT || '',
         region: process.env.S3_REGION || 'ap-southeast-1',
