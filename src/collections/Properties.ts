@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import type { CollectionConfig } from 'payload'
 
-import { authenticated, ownerOrAdmin, statusOrOwnerOrAdmin, adminOnlyField } from '@/access'
+import { authenticated, ownerOrAdmin, statusOrOwnerOrAdmin, adminOnlyField, activeUnexpiredOrOwnerOrAdmin } from '@/access'
 import {
     refreshScheduledProperties,
     SCHEDULE_CONTEXT_KEY,
@@ -164,7 +164,7 @@ export const Properties: CollectionConfig = {
     },
     access: {
         create: authenticated,
-        read: statusOrOwnerOrAdmin('status', 'active', 'user'),
+        read:  activeUnexpiredOrOwnerOrAdmin,
         update: ownerOrAdmin('user'),
         delete: ownerOrAdmin('user'),
     },
@@ -617,7 +617,7 @@ export const Properties: CollectionConfig = {
 
                 // Chỉ trigger trên find/findByID — không trigger trên count
                 // vì count chỉ đếm số lượng, không cần data mới nhất về lịch đăng
-                if (operation === 'find' || operation === 'findByID') {
+                if (operation === 'read') {
                     await refreshScheduledProperties(req)
                 }
             },

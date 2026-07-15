@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
+    "backfill:property-schedule": "cross-env NODE_OPTIONS=--no-deprecation node --import=tsx/esm ./scripts/backfillPropertySchedule.ts",
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev --webpack --no-server-fast-refresh",
     "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=--no-deprecation next dev --webpack",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",

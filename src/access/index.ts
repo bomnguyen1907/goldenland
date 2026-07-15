@@ -1,4 +1,4 @@
-import type { Access } from 'payload'
+import type { Access, Where } from 'payload'
 
 type UserLike = {
   id?: number | string
@@ -97,3 +97,28 @@ export const selfOrAdminByID = ({ req: { user }, doc }: any): boolean => {
 export const adminOnlyField = ({ req: { user } }: any): boolean => isAdmin(user as UserLike)
 
 export const anyone: Access = () => true
+
+export const activeUnexpiredOrOwnerOrAdmin: Access = ({ req: { user } }) => {
+  const activeAndUnexpired: Where = {
+    and: [
+      { status: { equals: 'active' } },
+      { expiresAt: { greater_than: new Date().toISOString() } },
+    ],
+  }
+
+  const currentUser = user as UserLike
+
+  if (!currentUser) return activeAndUnexpired
+  if (isAdmin(currentUser)) return true
+
+  return {
+    or: [
+      activeAndUnexpired,
+      {
+        user: {
+          equals: currentUser.id,
+        },
+      },
+    ],
+  } as Where
+}
